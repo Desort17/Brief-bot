@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BriefBot — Understand any German official letter</title>
+<style>
+  :root {
+    --paper: #FAF9F6;
+    --paper-dim: #F0EEE8;
+    --ink: #1A1A1A;
+    --ink-soft: #4A4A48;
+    --grey: #6B6B6B;
+    --grey-line: #D8D5CC;
+    --red: #C8102E;
+    --blue: #2E5C8A;
+    --blue-soft: #E8EFF5;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @font-face {
+    font-family: 'Stamp';
+    src: local('Arial Narrow Bold'), local('Helvetica Neue Condensed Bold');
+  }
+
+  .display {
+    font-family: 'Arial Narrow', 'Helvetica Neue Condensed', Arial, sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  header {
+    border-bottom: 3px solid var(--ink);
+    padding: 28px 24px 22px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    max-width: 920px;
+    margin: 0 auto;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border: 2.5px solid var(--red);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: var(--red);
+    font-weight: 800;
+    flex-shrink: 0;
+    transform: rotate(-8deg);
+  }
+
+  h1 {
+    font-size: 22px;
+    margin: 0;
+    letter-spacing: 0.01em;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    color: var(--grey);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  main {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  .hero {
+    margin-bottom: 36px;
+  }
+
+  .hero h2 {
+    font-size: clamp(28px, 4.5vw, 42px);
+    line-height: 1.12;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+  }
+
+  .hero p {
+    font-size: 16px;
+    color: var(--ink-soft);
+    max-width: 560px;
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  .form-frame {
+    border: 1.5px solid var(--ink);
+    background: white;
+    position: relative;
+    padding: 28px;
+  }
+
+  .form-frame::before {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    border: 1px dashed var(--grey-line);
+    pointer-events: none;
+  }
+
+  .tab-row {
+    display: flex;
+    gap: 0;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--grey-line);
+  }
+
+  .tab {
+    font-family: inherit;
+    background: none;
+    border: none;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--grey);
+    padding: 10px 18px 12px;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+  }
+
+  .tab.active {
+    color: var(--ink);
+    border-bottom-color: var(--red);
+  }
+
+  .field-group { margin-bottom: 18px; }
+
+  label {
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--grey);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 220px;
+    border: 1px solid var(--grey-line);
+    background: var(--paper-dim);
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    padding: 14px;
+    resize: vertical;
+    color: var(--ink);
+  }
+
+  textarea:focus, select:focus, input:focus {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+
+  .dropzone {
+    border: 1.5px dashed var(--grey-line);
+    background: var(--paper-dim);
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+
+  .dropzone input { display: none; }
+
+  .dropzone-label {
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  .dropzone-filename {
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--blue);
+  }
+
+  select {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--grey-line);
+    background: white;
+    font-size: 14px;
+    color: var(--ink);
+    font-family: inherit;
+  }
+
+  .submit-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 24px;
+  }
+
+  button.primary {
+    font-family: inherit;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 14px 28px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  button.primary:hover { background: var(--red); }
+  button.primary:disabled { background: var(--grey-line); color: var(--grey); cursor: not-allowed; }
+
+  .status-line {
+    font-size: 13px;
+    color: var(--grey);
+  }
+
+  .status-line.error { color: var(--red); font-weight: 600; }
+
+  /* ===== RESULTS: the "annotation" reveal ===== */
+  #results {
+    margin-top: 48px;
+    display: none;
+  }
+
+  .result-meta {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+
+  .pill {
+    border: 1.5px solid var(--ink);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-weight: 700;
+    padding: 6px 12px;
+  }
+
+  .pill.deadline {
+    border-color: var(--red);
+    color: var(--red);
+    background: #FBEAEC;
+  }
+
+  .section {
+    border-left: 3px solid var(--grey-line);
+    padding: 4px 0 4px 20px;
+    margin-bottom: 26px;
+    position: relative;
+  }
+
+  .section.flagged { border-left-color: var(--red); }
+  .section.action { border-left-color: var(--blue); }
+
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--grey);
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-body {
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--ink);
+    white-space: pre-wrap;
+  }
+
+  .reply-block {
+    background: var(--paper-dim);
+    border: 1px solid var(--grey-line);
+    padding: 18px;
+    font-family: 'Courier New', monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    margin-top: 6px;
+  }
+
+  .send-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .send-row input {
+    flex: 1;
+    min-width: 220px;
+    padding: 10px 12px;
+    border: 1px solid var(--grey-line);
+    font-family: inherit;
+    font-size: 14px;
+  }
+
+  button.secondary {
+    font-family: inherit;
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--ink);
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+
+  button.secondary:hover { background: var(--ink); color: var(--paper); }
+  button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  footer {
+    border-top: 1px solid var(--grey-line);
+    padding: 20px 24px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--grey);
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 20px 16px; }
+    main { padding: 28px 16px 60px; }
+    .form-frame { padding: 18px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #results.visible {
+      animation: revealIn 0.4s ease-out;
+    }
+  }
+
+  @keyframes revealIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">B</div>
+    <div>
+      <div class="eyebrow">Berlin Letter Assistant</div>
+      <h1>BriefBot</h1>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h2>Turn any German<br>official letter into<br>plain language.</h2>
+    <p>Paste a letter or upload the PDF. BriefBot tells you what it means, what's due and when, and drafts a formal German reply — in the language you actually understand.</p>
+  </div>
+
+  <form id="briefbot-form" class="form-frame">
+    <div class="tab-row" role="tablist">
+      <button type="button" class="tab active" data-tab="text">Paste text</button>
+      <button type="button" class="tab" data-tab="pdf">Upload PDF</button>
+    </div>
+
+    <div class="tab-panel" id="panel-text">
+      <div class="field-group">
+        <label for="letter-text">The letter</label>
+        <textarea id="letter-text" placeholder="Paste the full text of your German letter here..."></textarea>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-pdf" style="display:none;">
+      <div class="field-group">
+        <label>The letter (PDF)</label>
+        <label class="dropzone" id="dropzone" for="pdf-input">
+          <div class="dropzone-label">Click to choose a PDF, or drag it here<br>Max 10MB</div>
+          <div class="dropzone-filename" id="dropzone-filename"></div>
+          <input type="file" id="pdf-input" accept="application/pdf">
+        </label>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="language-select">Explain it in</label>
+      <select id="language-select">
+        <option value="">Auto-detect from the letter</option>
+        <option value="English">English</option>
+        <option value="Turkish">Turkish</option>
+        <option value="Arabic">Arabic</option>
+        <option value="Ukrainian">Ukrainian</option>
+        <option value="Russian">Russian</option>
+        <option value="Polish">Polish</option>
+        <option value="Spanish">Spanish</option>
+        <option value="French">French</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Vietnamese">Vietnamese</option>
+        <option value="Romanian">Romanian</option>
+        <option value="Farsi">Farsi</option>
+      </select>
+    </div>
+
+    <div class="submit-row">
+      <button type="submit" class="primary" id="submit-btn">Analyze letter</button>
+      <span class="status-line" id="status-line"></span>
+    </div>
+  </form>
+
+  <section id="results"></section>
+</main>
+
+<footer>
+  BriefBot helps you understand official letters. For binding legal or tax advice, contact the relevant office directly or a Beratungsstelle.
+</footer>
+
+<script>
+(function() {
+  const form = document.getElementById('briefbot-form');
+  const tabs = document.querySelectorAll('.tab');
+  const panelText = document.getElementById('panel-text');
+  const panelPdf = document.getElementById('panel-pdf');
+  const letterText = document.getElementById('letter-text');
+  const pdfInput = document.getElementById('pdf-input');
+  const dropzone = document.getElementById('dropzone');
+  const dropzoneFilename = document.getElementById('dropzone-filename');
+  const languageSelect = document.getElementById('language-select');
+  const submitBtn = document.getElementById('submit-btn');
+  const statusLine = document.getElementById('status-line');
+  const results = document.getElementById('results');
+
+  let activeTab = 'text';
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeTab = tab.dataset.tab;
+      panelText.style.display = activeTab === 'text' ? 'block' : 'none';
+      panelPdf.style.display = activeTab === 'pdf' ? 'block' : 'none';
+    });
+  });
+
+  pdfInput.addEventListener('change', () => {
+    if (pdfInput.files[0]) {
+      dropzoneFilename.textContent = '📄 ' + pdfInput.files[0].name;
+    }
+  });
+
+  dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('drag');
+    if (e.dataTransfer.files[0]) {
+      pdfInput.files = e.dataTransfer.files;
+      dropzoneFilename.textContent = '📄 ' + e.dataTransfer.files[0].name;
+    }
+  });
+
+  function setStatus(msg, isError) {
+    statusLine.textContent = msg;
+    statusLine.className = 'status-line' + (isError ? ' error' : '');
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  }
+
+  function renderResults(data) {
+    let html = '';
+
+    html += '<div class="result-meta">';
+    html += '<span class="pill">' + escapeHtml(data.letterType || 'LETTER') + '</span>';
+    html += '<span class="pill">' + escapeHtml(data.language || '') + '</span>';
+    if (data.deadline && data.deadline.date) {
+      html += '<span class="pill deadline">⚠ Due ' + escapeHtml(data.deadline.date) + '</span>';
+    }
+    html += '</div>';
+
+    function section(label, body, cls) {
+      if (!body) return '';
+      return '<div class="section ' + (cls || '') + '">' +
+        '<div class="section-label">' + label + '</div>' +
+        '<div class="section-body">' + escapeHtml(body) + '</div>' +
+        '</div>';
+    }
+
+    html += section('What this letter means', data.whatItMeans);
+    html += section('Deadlines', data.deadlines, 'flagged');
+    html += section('What you need to do', data.actionsNeeded, 'action');
+    html += section('Documents needed', data.documentsNeeded);
+
+    if (data.germanReply) {
+      html += '<div class="section action">';
+      html += '<div class="section-label">Formal reply letter (German)</div>';
+      html += '<div class="reply-block" id="reply-block">' + escapeHtml(data.germanReply) + '</div>';
+      html += '<div class="send-row">';
+      html += '<input type="email" id="send-to-email" placeholder="Recipient email address">';
+      html += '<button type="button" class="secondary" id="send-email-btn">Send by email</button>';
+      html += '<span class="status-line" id="email-status"></span>';
+      html += '</div>';
+      html += '</div>';
+    }
+
+    html += section('Full explanation', data.fullExplanation);
+    html += section('Where to go', data.whereToGo);
+
+    results.innerHTML = html;
+    results.style.display = 'block';
+    results.classList.add('visible');
+
+    const sendBtn = document.getElementById('send-email-btn');
+    if (sendBtn) {
+      sendBtn.addEventListener('click', async () => {
+        const toEmail = document.getElementById('send-to-email').value.trim();
+        const emailStatus = document.getElementById('email-status');
+        if (!toEmail) {
+          emailStatus.textContent = 'Enter a recipient email first.';
+          emailStatus.className = 'status-line error';
+          return;
+        }
+        sendBtn.disabled = true;
+        emailStatus.textContent = 'Sending...';
+        emailStatus.className = 'status-line';
+        try {
+          const resp = await fetch('/api/send-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              toEmail: toEmail,
+              letterType: data.letterType,
+              replyBody: data.germanReply
+            })
+          });
+          const out = await resp.json();
+          if (out.success) {
+            emailStatus.textContent = '✓ Sent to ' + toEmail;
+            emailStatus.className = 'status-line';
+          } else {
+            emailStatus.textContent = out.error || 'Failed to send.';
+            emailStatus.className = 'status-line error';
+          }
+        } catch (err) {
+          emailStatus.textContent = 'Network error sending email.';
+          emailStatus.className = 'status-line error';
+        }
+        sendBtn.disabled = false;
+      });
+    }
+
+    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    results.style.display = 'none';
+    results.classList.remove('visible');
+    submitBtn.disabled = true;
+
+    try {
+      let resp;
+      if (activeTab === 'pdf') {
+        if (!pdfInput.files[0]) {
+          setStatus('Choose a PDF file first.', true);
+          submitBtn.disabled = false;
+          return;
+        }
+        setStatus('Reading PDF and analyzing... this can take 15–30s.', false);
+        const fd = new FormData();
+        fd.append('pdf', pdfInput.files[0]);
+        fd.append('language', languageSelect.value);
+        resp = await fetch('/api/analyze', { method: 'POST', body: fd });
+      } else {
+        const text = letterText.value.trim();
+        if (!text) {
+          setStatus('Paste the letter text first.', true);
+          submitBtn.disabled = false;
+          return;
+        }
+        setStatus('Analyzing... this can take 15–30s.', false);
+        resp = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ letter: text, language: languageSelect.value })
+        });
+      }
+
+      const data = await resp.json();
+      if (!resp.ok || data.error) {
+        setStatus(data.error || 'Something went wrong.', true);
+        submitBtn.disabled = false;
+        return;
+      }
+
+      setStatus('Done.', false);
+      renderResults(data);
+    } catch (err) {
+      setStatus('Network error. Check your connection and try again.', true);
+    }
+    submitBtn.disabled = false;
+  });
+})();
+</script>
+
+</body>
+</html>
